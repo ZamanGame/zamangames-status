@@ -6,6 +6,16 @@ const A = '3caa4118d632383501eb86d536ce8d33';
 const DB = '25b0b692-c8f3-476b-b077-8db2a4d07b58';
 const TOKEN = process.env.CF_TOKEN || '';
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// A date nobody can read backwards (the owner read 2026-12-10 as 2026-10-12: in RTL the numeric form
+// flips). Day, Arabic month name, year, then the time in UTC.
+const MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+const fmtUTC = (v) => {
+  if (!v) return '—';
+  const d = new Date(typeof v === 'number' ? v : String(v));
+  if (isNaN(d.getTime())) return String(v).slice(0, 16);
+  const p2 = (n) => String(n).padStart(2, '0');
+  return d.getUTCDate() + ' ' + MONTHS[d.getUTCMonth()] + ' ' + d.getUTCFullYear() + '، ' + p2(d.getUTCHours()) + ':' + p2(d.getUTCMinutes()) + ' UTC';
+};
 const AR = { core: 'الكور', settings: 'الإعدادات', launch: 'آخر تشغيلة', owners: 'مالك الإعدادات' };
 
 async function q(sql) {
@@ -39,7 +49,7 @@ async function q(sql) {
   const SYS = { ps1: 'بلايستيشن 1', ps2: 'بلايستيشن 2', ps3: 'بلايستيشن 3', psp: 'PSP', switch: 'سويتش', genesis: 'ميجا درايف', snes: 'سوبر نينتندو', nes: 'نينتندو', atari: 'أتاري', saturn: 'سيجا ساتورن', dreamcast: 'دريم كاست', gba: 'GBA', n64: 'N64' };
   const perfBody = perfClient.map((r, idx) => {
     const tag = idx === 0 ? '<span class="chip ok">آخر قياس من جهاز العميل</span>' : '';
-    const when = String(r.ts).replace('T', ' ').slice(0, 16);
+    const when = fmtUTC(r.ts);
     const fps = r.fps ? (Math.round(r.fps * 10) / 10) : '—';
     const p1 = r.p1 ? (Math.round(r.p1 * 10) / 10) : '—';
     const worst = r.worst ? (Math.round(r.worst * 10) / 10) : '—';
@@ -54,10 +64,14 @@ async function q(sql) {
   const body = client.map((r, idx) => {
     const tag = idx === 0 ? '<span class="chip ok">آخر نتيجة من جهاز العميل</span>' : '';
     const chips = r.items.map((i) => `<span class="chip ${i.ok === true ? 'ok' : i.ok === false ? 'bad' : 'blind'}">${esc(AR[i.id] || i.id)}</span>`).join('');
-    const when = String(r.ts).replace('T', ' ').slice(0, 16);
+    const when = fmtUTC(r.ts);
     return `<tr><td class="nowrap">${esc(when)}</td><td class="nowrap">${tag}</td><td><b style="color:${color(r.state)}">${esc(word(r.state))}</b></td><td>${esc(r.version || "—")}</td><td>${chips}</td><td class="sm">${esc(r.core)}</td><td class="sm">${esc(r.gpu || r.model)}<br>${esc(r.os)}</td><td class="sm">${esc(r.last)}</td></tr>`;
   }).join('') || '<tr><td colspan="8">لسه مفيش نتائج من جهازك.</td></tr>';
-  const hiddenNote = hidden ? `<p class="sub">وفيه ${hidden} صف اختبار داخلي من عندنا مش معروضين هنا.</p>` : '';
+  // One row is «صف ... مش معروض»; more than one is «صفوف ... مش معروضين». A count that flips the word is
+  // never written as one fixed sentence.
+  const hiddenNote = hidden === 0 ? ''
+    : hidden === 1 ? '<p class="sub">وفيه صف اختبار داخلي واحد من عندنا مش معروض هنا.</p>'
+      : `<p class="sub">وفيه ${hidden} صفوف اختبار داخلي من عندنا مش معروضين هنا.</p>`;
   const html = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex"><title>ZamanGames — نتائج الفحص الذاتي</title>
 <style>
@@ -71,7 +85,7 @@ th{background:#f0f0f1;font-size:13px;font-weight:600}
 .chip.ok{background:#e6f4ea;color:#1a7f37}.chip.bad{background:#fdecea;color:#c62828}.chip.blind{background:#fff4e5;color:#9a6700}
 </style></head><body>
 <h1>آخر نتائج الفحص الذاتي — ZamanGames</h1>
-<p class="sub">البرنامج بيبعت نتيجته لوحده بعد كل تشغيل. الصفحة دي بتتقرا من قاعدة بياناتنا، ومفيش فيها أي بيانات شخصية: النسخة وحالة الفحص وكرت الشاشة وإصدار ويندوز بس. الصفوف اللي تحت جاية من التشغيل الحقيقي للبرنامج؛ أي صف بيتسجل من عندنا وقت الاختبار بيتشال قبل ما تنشر الصفحة. آخر تحديث للصفحة: ${esc(new Date().toISOString().replace('T', ' ').slice(0, 16))} UTC.</p>
+<p class="sub">البرنامج بيبعت نتيجته لوحده بعد كل تشغيل. الصفحة دي بتتقرا من قاعدة بياناتنا، ومفيش فيها أي بيانات شخصية: النسخة وحالة الفحص وكرت الشاشة وإصدار ويندوز بس. الصفوف اللي تحت جاية من التشغيل الحقيقي للبرنامج؛ أي صف بيتسجل من عندنا وقت الاختبار بيتشال قبل ما تنشر الصفحة. آخر تحديث للصفحة: ${esc(fmtUTC(new Date().toISOString()))}.</p>
 <table><tr><th>الوقت (UTC)</th><th>المصدر</th><th>النتيجة</th><th>النسخة</th><th>البنود</th><th>الكور</th><th>الجهاز</th><th>آخر تشغيل</th></tr>${body}</table>${hiddenNote}
 <h1 style="margin-top:26px">قياس الأداء</h1>
 <p class="sub">كل مرة تقيس أداء لعبة من كارت الأداء، الأرقام بتوصل هنا لوحدها: متوسط الفريمات، وأسوأ 1%، وأسوأ فريم بالملي ثانية، وهل MTVU كان شغال. من غير اسم اللعبة ولا أي مسار ملف.</p>
