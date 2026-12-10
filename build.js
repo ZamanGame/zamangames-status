@@ -39,6 +39,13 @@ async function q(sql) {
   // Performance measures the app sends by itself (type=perf): the system, the numbers and whether MTVU
   // was on. Client rows only, same rule as the self-check table.
   const perfRows = await q("SELECT ts, version, model, gpu, data FROM reports WHERE type='perf' ORDER BY id DESC LIMIT 40");
+  // The one line the owner asked for (2026-12-10): when a report from HIS machine last arrived, whatever
+  // its type. It answers "am I looking at fresh data or not" without opening anything.
+  let lastMine = null;
+  try {
+    const mine = await q("SELECT ts, type, version FROM reports WHERE model LIKE '%14400%' ORDER BY id DESC LIMIT 1");
+    lastMine = mine[0] || null;
+  } catch { lastMine = null; }
   const perfs = perfRows.map((r) => {
     let d = {}, note = {};
     try { d = JSON.parse(r.data || '{}'); } catch { /* older row */ }
@@ -86,7 +93,7 @@ th{background:#f0f0f1;font-size:13px;font-weight:600}
 </style></head><body>
 <h1>آخر نتائج الفحص الذاتي — ZamanGames</h1>
 <p class="sub">البرنامج بيبعت نتيجته لوحده بعد كل تشغيل. الصفحة دي بتتقرا من قاعدة بياناتنا، ومفيش فيها أي بيانات شخصية: النسخة وحالة الفحص وكرت الشاشة وإصدار ويندوز بس. الصفوف اللي تحت جاية من التشغيل الحقيقي للبرنامج؛ أي صف بيتسجل من عندنا وقت الاختبار بيتشال قبل ما تنشر الصفحة. آخر تحديث للصفحة: ${esc(fmtUTC(new Date().toISOString()))}.</p>
-<table><tr><th>الوقت (UTC)</th><th>المصدر</th><th>النتيجة</th><th>النسخة</th><th>البنود</th><th>الكور</th><th>الجهاز</th><th>آخر تشغيل</th></tr>${body}</table>${hiddenNote}
+<table><tr><th>الوقت (UTC)</th><th>المصدر</th><th>النتيجة</th><th>النسخة</th><th>البنود</th><th>الكور</th><th>الجهاز</th><th>آخر تشغيل</th></tr>${body}</table><p class="sm" style="margin-top:10px">${lastMine ? 'آخر تقرير وصل من جهازك: ' + esc(fmtUTC(lastMine.ts)) + ' (النسخة ' + esc(lastMine.version || '?') + ')' : 'لسه مفيش تقرير وصل من جهازك.'}</p>${hiddenNote}
 <h1 style="margin-top:26px">قياس الأداء</h1>
 <p class="sub">كل مرة تقيس أداء لعبة من كارت الأداء، الأرقام بتوصل هنا لوحدها: متوسط الفريمات، وأسوأ 1%، وأسوأ فريم بالملي ثانية، وهل MTVU كان شغال. من غير اسم اللعبة ولا أي مسار ملف.</p>
 <table><tr><th>الوقت (UTC)</th><th>المصدر</th><th>الجهاز</th><th>متوسط الفريمات</th><th>أسوأ 1%</th><th>أسوأ فريم (ms)</th><th>MTVU</th><th>النسخة</th></tr>${perfBody}</table>
