@@ -29,7 +29,7 @@ async function q(sql) {
   const body = recs.map((r) => {
     const chips = r.items.map((i) => `<span class="chip ${i.ok === true ? 'ok' : i.ok === false ? 'bad' : 'blind'}">${esc(AR[i.id] || i.id)}</span>`).join('');
     const when = String(r.ts).replace('T', ' ').slice(0, 16);
-    return `<tr><td class="nowrap">${esc(when)}</td><td><b style="color:${color(r.state)}">${esc(word(r.state))}</b></td><td>${esc(r.version)}</td><td>${chips}</td><td class="sm">${esc(r.core)}</td><td class="sm">${esc(r.gpu || r.model)}<br>${esc(r.os)}</td><td class="sm">${esc(r.last)}</td></tr>`;
+    return `<tr><td class="nowrap">${esc(when)}</td><td><b style="color:${color(r.state)}">${esc(word(r.state))}</b></td><td>${esc(r.version || "—")}</td><td>${chips}</td><td class="sm">${esc(r.core)}</td><td class="sm">${esc(r.gpu || r.model)}<br>${esc(r.os)}</td><td class="sm">${esc(r.last)}</td></tr>`;
   }).join('') || '<tr><td colspan="7">لسه مفيش نتائج.</td></tr>';
   const html = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex"><title>ZamanGames — نتائج الفحص الذاتي</title>
