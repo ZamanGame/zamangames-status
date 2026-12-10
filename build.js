@@ -44,7 +44,7 @@ th{background:#f0f0f1;font-size:13px;font-weight:600}
 .chip.ok{background:#e6f4ea;color:#1a7f37}.chip.bad{background:#fdecea;color:#c62828}.chip.blind{background:#fff4e5;color:#9a6700}
 </style></head><body>
 <h1>آخر نتائج الفحص الذاتي — ZamanGames</h1>
-<p class="sub">البرنامج بيبعت نتيجته لوحده بعد كل تشغيل. الصفحة دي بتتقرا من قاعدة بياناتنا، ومفيش فيها أي بيانات شخصية: النسخة وحالة الفحص وكرت الشاشة وإصدار ويندوز بس. آخر تحديث للصفحة: ${esc(new Date().toISOString().replace('T', ' ').slice(0, 16))} UTC.</p>
+<p class="sub">البرنامج بيبعت نتيجته لوحده بعد كل تشغيل. الصفحة دي بتتقرا من قاعدة بياناتنا، ومفيش فيها أي بيانات شخصية: النسخة وحالة الفحص وكرت الشاشة وإصدار ويندوز بس. الصفوف اللي تحت جاية من التشغيل الحقيقي للبرنامج؛ أي صف بيتسجل من عندنا وقت الاختبار بيتشال قبل ما تنشر الصفحة. آخر تحديث للصفحة: ${esc(new Date().toISOString().replace('T', ' ').slice(0, 16))} UTC.</p>
 <table><tr><th>الوقت (UTC)</th><th>النتيجة</th><th>النسخة</th><th>البنود</th><th>الكور</th><th>الجهاز</th><th>آخر تشغيل</th></tr>${body}</table>
 </body></html>`;
   fs.writeFileSync('index.html', html);
