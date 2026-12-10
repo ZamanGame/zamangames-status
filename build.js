@@ -26,6 +26,25 @@ async function q(sql) {
     try { plat = (JSON.parse(r.data || '{}').platform) || ''; } catch { /* older row */ }
     return { ts: note.ts || '', version: note.v || r.version || '', state: note.state || 'unknown', items: note.items || [], core: note.core || '', gpu: note.gpu || r.gpu || '', os: note.os || '', last: note.last || '', model: r.model || '', platform: plat };
   });
+  // Performance measures the app sends by itself (type=perf): the system, the numbers and whether MTVU
+  // was on. Client rows only, same rule as the self-check table.
+  const perfRows = await q("SELECT ts, version, model, gpu, data FROM reports WHERE type='perf' ORDER BY id DESC LIMIT 40");
+  const perfs = perfRows.map((r) => {
+    let d = {}, note = {};
+    try { d = JSON.parse(r.data || '{}'); } catch { /* older row */ }
+    try { note = JSON.parse(d.note || '{}'); } catch { /* older row */ }
+    return { ts: d.ts || '', version: r.version || d.version || '', platform: d.platform || '', system: note.system || '', mtvu: note.mtvu || '', fps: Number(d.fps_avg || 0), p1: Number(note.p1 || 0), worst: Number(note.worst_ms || 0), secs: Number(note.secs || 0), frames: Number(note.frames || 0) };
+  });
+  const perfClient = perfs.filter((r) => r.platform === 'windows');
+  const SYS = { ps1: 'بلايستيشن 1', ps2: 'بلايستيشن 2', ps3: 'بلايستيشن 3', psp: 'PSP', switch: 'سويتش', genesis: 'ميجا درايف', snes: 'سوبر نينتندو', nes: 'نينتندو', atari: 'أتاري', saturn: 'سيجا ساتورن', dreamcast: 'دريم كاست', gba: 'GBA', n64: 'N64' };
+  const perfBody = perfClient.map((r, idx) => {
+    const tag = idx === 0 ? '<span class="chip ok">آخر قياس من جهاز العميل</span>' : '';
+    const when = String(r.ts).replace('T', ' ').slice(0, 16);
+    const fps = r.fps ? (Math.round(r.fps * 10) / 10) : '—';
+    const p1 = r.p1 ? (Math.round(r.p1 * 10) / 10) : '—';
+    const worst = r.worst ? (Math.round(r.worst * 10) / 10) : '—';
+    return `<tr><td class="nowrap">${esc(when)}</td><td class="nowrap">${tag}</td><td>${esc(SYS[r.system] || r.system || '—')}</td><td dir="ltr">${esc(fps)}</td><td dir="ltr">${esc(p1)}</td><td dir="ltr">${esc(worst)}</td><td>${r.mtvu === 'on' ? 'شغال' : r.mtvu === 'off' ? 'متشال' : '—'}</td><td class="sm">${esc(r.version || '—')}</td></tr>`;
+  }).join('') || '<tr><td colspan="8">لسه مفيش قياس أداء من جهازك. افتح أي لعبة وشغّل «قياس الأداء» من كارت اللعبة، والأرقام هتظهر هنا لوحدها.</td></tr>';
   const color = (s) => (s === 'green' ? '#1a7f37' : s === 'red' ? '#c62828' : '#9a6700');
   const word = (s) => (s === 'green' ? 'تمام' : s === 'red' ? 'محتاج تصليح' : 'مش عارف');
   // The table is the client's machine only. Our own test runs on a Linux box are counted, not listed:
@@ -54,7 +73,10 @@ th{background:#f0f0f1;font-size:13px;font-weight:600}
 <h1>آخر نتائج الفحص الذاتي — ZamanGames</h1>
 <p class="sub">البرنامج بيبعت نتيجته لوحده بعد كل تشغيل. الصفحة دي بتتقرا من قاعدة بياناتنا، ومفيش فيها أي بيانات شخصية: النسخة وحالة الفحص وكرت الشاشة وإصدار ويندوز بس. الصفوف اللي تحت جاية من التشغيل الحقيقي للبرنامج؛ أي صف بيتسجل من عندنا وقت الاختبار بيتشال قبل ما تنشر الصفحة. آخر تحديث للصفحة: ${esc(new Date().toISOString().replace('T', ' ').slice(0, 16))} UTC.</p>
 <table><tr><th>الوقت (UTC)</th><th>المصدر</th><th>النتيجة</th><th>النسخة</th><th>البنود</th><th>الكور</th><th>الجهاز</th><th>آخر تشغيل</th></tr>${body}</table>${hiddenNote}
+<h1 style="margin-top:26px">قياس الأداء</h1>
+<p class="sub">كل مرة تقيس أداء لعبة من كارت الأداء، الأرقام بتوصل هنا لوحدها: متوسط الفريمات، وأسوأ 1%، وأسوأ فريم بالملي ثانية، وهل MTVU كان شغال. من غير اسم اللعبة ولا أي مسار ملف.</p>
+<table><tr><th>الوقت (UTC)</th><th>المصدر</th><th>الجهاز</th><th>متوسط الفريمات</th><th>أسوأ 1%</th><th>أسوأ فريم (ms)</th><th>MTVU</th><th>النسخة</th></tr>${perfBody}</table>
 </body></html>`;
   fs.writeFileSync('index.html', html);
-  console.log('rows:', recs.length, 'bytes:', html.length);
+  console.log('rows:', recs.length, 'perf:', perfClient.length, 'bytes:', html.length);
 })();
